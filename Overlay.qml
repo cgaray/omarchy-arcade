@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ArcadeSession.js" as Session
 
@@ -78,16 +79,16 @@ Item {
 
   // Shares the [menu] surface tokens, so a theme that styles the Omarchy menu
   // styles this too.
-  property color background: Color.menu.background
-  property color foreground: Color.menu.text
-  property color scrim: Color.menu.scrim
-  property color accent: Color.accent
-  property color selectedBackground: Color.menu.selectedBackground
-  property color selectedText: Color.menu.selectedText
+  property color background: Commons.Color.menu.background
+  property color foreground: Commons.Color.menu.text
+  property color scrim: Commons.Color.menu.scrim
+  property color accent: Commons.Color.accent
+  property color selectedBackground: Commons.Color.menu.selectedBackground
+  property color selectedText: Commons.Color.menu.selectedText
   readonly property color dim: Util.alpha(foreground, 0.62)
   readonly property int cornerRadius: Style.cornerRadius
   property string fontFamily: Style.font.menuFamily
-  property var borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, Math.max(1, Style.space(2)))
+  property var borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, Math.max(1, Style.space(2)))
 
   readonly property int contentMargin: Style.spacing.panelPadding
   readonly property int gridColumnCount: card.width >= 1600 ? 7 : (card.width >= 1200 ? 6 : 5)

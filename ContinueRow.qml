@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ArcadeSession.js" as Session
 
@@ -13,9 +14,9 @@ Rectangle {
   property double nowSeconds: 0
 
   // Tokens.
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property color dim: Qt.darker(foreground, 1.55)
-  property color accent: Color.accent
+  property color accent: Commons.Color.accent
   property string fontFamily: Style.font.family
 
   signal hovered()
@@ -98,7 +99,7 @@ Rectangle {
         width: parent.width
         text: row.game ? row.game.title : ""
         textFormat: Text.PlainText
-        color: row.hasCursor ? Color.menu.selectedText : row.foreground
+        color: row.hasCursor ? Commons.Color.menu.selectedText : row.foreground
         font.family: row.fontFamily
         font.pixelSize: Style.font.body
         elide: Text.ElideRight

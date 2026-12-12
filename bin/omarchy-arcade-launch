@@ -54,6 +54,9 @@ USAGE
 
 while (( $# )); do
   case "$1" in
+    --core|--rom|--slot) [[ -n ${2:-} ]] || die "$1 requires a value" ;;
+  esac
+  case "$1" in
     --core) CORE="${2:-}"; shift 2 ;;
     --rom)  ROM="${2:-}";  shift 2 ;;
     --slot) SLOT="${2:-}"; shift 2 ;;
@@ -64,6 +67,7 @@ done
 
 [[ -n $CORE ]] || { usage >&2; die "--core is required"; }
 [[ -n $ROM ]]  || { usage >&2; die "--rom is required"; }
+[[ $CORE == /* && $ROM == /* ]] || die "core and ROM paths must be absolute"
 [[ -f $CORE ]] || die "core not found: $CORE"
 [[ -f $ROM ]]  || die "ROM not found: $ROM"
 command -v "$RETROARCH_CMD" >/dev/null || die "retroarch is not installed"
@@ -147,7 +151,7 @@ record_session() {
   # unsynchronized read-modify-write, and whichever mv landed last silently
   # dropped the other session's stats.
   local tmp lock_fd=9
-  exec {lock_fd}>"$STATE_DIR/.plays.lock" || return 0
+  exec {lock_fd}>>"$STATE_DIR/.plays.lock" || return 0
   if ! flock -w "$LOCK_WAIT" "$lock_fd"; then
     warn "gave up waiting ${LOCK_WAIT}s to record this session"
     exec {lock_fd}>&-
@@ -174,19 +178,16 @@ record_session() {
     exec {lock_fd}>&-
     return 0
   }
-  # A capped read feeds jq directly. If the file is larger than the cap it
-  # arrives truncated and jq refuses it, which lands in the same branch as a
-  # corrupt one: this session goes unrecorded and the existing history is
-  # left exactly as it was. Overwriting it with what little parsed would
-  # reset every playtime the user has accumulated.
+  # Require one complete object. pipefail also rejects a valid JSON
+  # prefix when the reader finds more bytes beyond the cap.
   local elapsed=$(( ended - started ))
   # A clock stepped backwards mid-session must not subtract from the total.
   (( elapsed >= 0 )) || elapsed=0
-  if "$READ_HELPER" "$MAX_PLAYS_BYTES" "$PLAYS_FILE" 2>/dev/null | jq \
+  if "$READ_HELPER" "$MAX_PLAYS_BYTES" "$PLAYS_FILE" --require-eof 2>/dev/null | jq -n \
     --arg key "$ROM" \
     --argjson lastPlayed "$ended" \
     --argjson seconds "$elapsed" \
-    'if type == "object" then . else empty end
+    '[limit(2; inputs)] | select(length == 1) | .[0] | select(type == "object")
      | .[$key] = {
          lastPlayed: $lastPlayed,
          seconds: ((.[$key].seconds // 0) + $seconds),

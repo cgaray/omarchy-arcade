@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ArcadeSession.js" as Session
 
@@ -13,12 +14,12 @@ Item {
   property string filterText: ""
 
   // Tokens, handed in so the tile never reaches outside itself.
-  property color foreground: Color.menu.text
+  property color foreground: Commons.Color.menu.text
   property color dim: Util.alpha(foreground, 0.62)
-  property color accent: Color.accent
-  property color selectedBackground: Color.menu.selectedBackground
-  property color selectedText: Color.menu.selectedText
-  property color background: Color.menu.background
+  property color accent: Commons.Color.accent
+  property color selectedBackground: Commons.Color.menu.selectedBackground
+  property color selectedText: Commons.Color.menu.selectedText
+  property color background: Commons.Color.menu.background
   property string fontFamily: Style.font.menuFamily
   property int cornerRadius: Style.cornerRadius
   property int artHeight: Style.space(186)

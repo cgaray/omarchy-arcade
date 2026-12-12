@@ -40,16 +40,9 @@ else
   echo "── shellcheck (skipped: not installed)"
 fi
 
-# Overlay.qml has a plain Item root, so qmllint can resolve and check it.
-# Panel.qml cannot be linted: its root type comes from qs.Ui, which qmllint
-# cannot resolve without Quickshell's type information, and it exits non-zero
-# on every bar widget including the first-party ones. panel-contract-test.sh
-# covers that file instead.
 if command -v qmllint >/dev/null; then
   step "qmllint Library.js" qmllint "$ROOT/Library.js"
-  for qml in Overlay.qml ArcadeLibrary.qml PanelFooter.qml ScrollRail.qml SortPicker.qml ShortcutHelp.qml SystemStrip.qml KeyHintBar.qml GameTile.qml InspectorCard.qml ContinueRow.qml LibraryRow.qml; do
-    step "qmllint $qml" qmllint -I /usr/share/omarchy/shell "$ROOT/$qml"
-  done
+  step "qmllint all QML" qmllint -I "${OMARCHY_PATH:-/usr/share/omarchy}/shell" "$ROOT"/*.qml
 else
   echo "── qmllint (skipped: not installed)"
 fi

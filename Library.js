@@ -57,8 +57,11 @@ function normalizeGame(g, pool) {
     }
     if (parsed.length > 1) row.slots = parsed
   }
-  // `key` was always the ROM path restated; views identify rows by `rom`.
-  if (g.key && String(g.key) !== rom) row.key = String(g.key)
+  if (!canResume(row)) {
+    row.resumeAt = 0
+    row.resumeSlot = ""
+    row.resumeArt = ""
+  }
   return row
 }
 
@@ -209,14 +212,14 @@ function subsequenceScore(haystack, needle) {
 // is what the user sees anyway.
 function systemKey(game) {
   if (!game) return "Unknown"
-  return shortSystem(game.system) || "Unknown"
+  return game.sysKey || shortSystem(game.system) || "Unknown"
 }
 
 // The systems present in a library, each with its count, for the filter row.
 // Sorted by name so the row does not reorder itself as games come and go.
 function systemsOf(games) {
   var list = games || []
-  var counts = {}
+  var counts = Object.create(null)
   for (var i = 0; i < list.length; i++) {
     var key = systemKey(list[i])
     counts[key] = (counts[key] || 0) + 1
@@ -230,26 +233,10 @@ function systemsOf(games) {
   return out
 }
 
-function filterGames(games, query, limit, system, tally) {
-  var all = games || []
-  var max = limit || 500
+function filterGames(games, query, system) {
   var q = String(query || "").trim().toLowerCase()
-
-  // The system filter is applied first and independently of the query, so
-  // searching inside a system stays inside it.
-  var wanted = String(system || "")
-  var list = all
-  if (wanted) {
-    list = []
-    for (var s = 0; s < all.length; s++) {
-      if (systemKey(all[s]) === wanted) list.push(all[s])
-    }
-  }
-
-  if (!q.length) {
-    if (tally) tally.matches = list.length
-    return list.slice(0, max)
-  }
+  var list = system ? games.filter(function (g) { return systemKey(g) === system }) : games.slice()
+  if (!q) return list
 
   var scored = []
   for (var i = 0; i < list.length; i++) {
@@ -273,26 +260,17 @@ function filterGames(games, query, limit, system, tally) {
     return a.order - b.order
   })
 
-  if (tally) tally.matches = scored.length
-  var out = []
-  for (var j = 0; j < scored.length && j < max; j++) out.push(scored[j].game)
-  return out
+  return scored.map(function (match) { return match.game })
 }
 
-// The Continue shelf. A game earns a place only by having a save state on
-// disk -- "recently launched" is not the same promise, and offering Continue
-// on a game with nothing to continue from is worse than not offering it.
-// `resumeAt` is the gate rather than `resumeSlot`, because slot "0" and slot
-// "auto" are both perfectly good slots and only a zero timestamp means the
-// scanner found no state.
-function resumableGames(games, limit) {
-  var list = games || []
-  var out = []
-  for (var i = 0; i < list.length; i++) {
-    if (list[i].resumeAt > 0 && list[i].resumeSlot !== "") out.push(list[i])
-  }
-  out.sort(function (a, b) { return b.resumeAt - a.resumeAt })
-  return out.slice(0, limit || 12)
+function canResume(game) {
+  return game.resumeAt > 0 && /^(auto|[0-9])$/.test(game.resumeSlot)
+}
+
+function resumableIn(saved, system, limit) {
+  var rows = filterGames(saved, "", system)
+  rows.sort(function (a, b) { return b.resumeAt - a.resumeAt })
+  return rows.slice(0, limit)
 }
 
 // RetroArch playlist names are database names -- "Nintendo - Super Nintendo
@@ -439,14 +417,6 @@ function playSummary(game, nowSeconds) {
   return bits.join(" · ")
 }
 
-// The Continue shelf for a given system, or for the whole library when no
-// system is selected. Separate from resumableGames so the composition the
-// panel needs is a tested function rather than a QML binding.
-function resumableIn(games, system, limit) {
-  var pool = system ? filterGames(games, "", 100000, system) : (games || [])
-  return resumableGames(pool, limit)
-}
-
 function formatAgo(epochSeconds, nowSeconds) {
   var then = Number(epochSeconds || 0)
   if (then <= 0) return ""
@@ -510,7 +480,7 @@ if (typeof module !== "undefined" && module.exports) {
     choosableExtensions: choosableExtensions,
     subsequenceScore: subsequenceScore,
     filterGames: filterGames,
-    resumableGames: resumableGames,
+    canResume: canResume,
     resumableIn: resumableIn,
     formatAgo: formatAgo,
     formatDuration: formatDuration,

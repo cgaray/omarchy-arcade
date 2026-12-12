@@ -47,6 +47,11 @@ check() {
   failures=$((failures + 1))
 }
 
+timeout 2 "$LAUNCH" --slot >/dev/null 2>&1
+check "missing option value fails promptly" "1" "$?"
+run_launch --rom --verbose >/dev/null 2>&1
+check "option-like ROM is rejected" "1" "$?"
+
 run_launch
 check "successful play is recorded" "1" "$(jq '. | length' "$FIXTURE/state/omarchy-arcade/plays.json")"
 check "RetroArch launches fullscreen" "1" "$(grep -c 'retroarch .*--fullscreen' "$FIXTURE/calls.log")"
@@ -102,6 +107,13 @@ run_launch >/dev/null 2>&1
 check "a malformed plays.json is left untouched rather than overwritten" \
   "$before" "$(cat "$PLAYS")"
 
+printf '{} {}' >"$PLAYS"
+run_launch >/dev/null 2>&1
+check "multiple history documents are preserved" "{} {}" "$(cat "$PLAYS")"
+printf '{}   ' >"$PLAYS"
+OMARCHY_ARCADE_MAX_JSON_BYTES=2 run_launch >/dev/null 2>&1
+check "valid prefix at byte cap cannot replace history" "{}   " "$(cat "$PLAYS")"
+
 printf 'null' >"$PLAYS"
 run_launch >/dev/null 2>&1
 check "a valid-but-wrong-type plays.json is left untouched" "null" "$(cat "$PLAYS")"
@@ -131,4 +143,4 @@ if (( failures )); then
   echo "launch-test: $failures failed"
   exit 1
 fi
-echo "launch-test: 15 passed"
+echo "launch-test: 19 passed"

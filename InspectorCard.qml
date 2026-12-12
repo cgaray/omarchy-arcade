@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ArcadeSession.js" as Session
 
@@ -13,10 +14,10 @@ Rectangle {
   property double nowSeconds: 0
 
   // Tokens.
-  property color foreground: Color.menu.text
-  property color accent: Color.accent
-  property color selectedBackground: Color.menu.selectedBackground
-  property color selectedText: Color.menu.selectedText
+  property color foreground: Commons.Color.menu.text
+  property color accent: Commons.Color.accent
+  property color selectedBackground: Commons.Color.menu.selectedBackground
+  property color selectedText: Commons.Color.menu.selectedText
   property string fontFamily: Style.font.menuFamily
   property int cornerRadius: Style.cornerRadius
 
@@ -129,9 +130,10 @@ Rectangle {
       Row {
         width: parent.width
         spacing: Style.space(6)
-        visible: card.game && card.game.slots && card.game.slots.length > 1
+        visible: slotButtons.count > 1
 
         Repeater {
+          id: slotButtons
           model: card.game ? (card.game.slots || []) : []
 
           Button {

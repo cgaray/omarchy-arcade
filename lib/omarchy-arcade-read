@@ -8,7 +8,7 @@ use warnings;
 use Fcntl qw(O_RDONLY O_NOFOLLOW O_NONBLOCK);
 use POSIX qw(S_ISREG);
 
-my ($limit, $path) = @ARGV;
+my ($limit, $path, $mode) = @ARGV;
 die "usage: omarchy-arcade-read <bytes> <path>\n"
   unless defined $limit && defined $path && $limit =~ /^[1-9][0-9]*$/;
 
@@ -25,5 +25,10 @@ while ($remaining > 0) {
     last if $read == 0;
     print STDOUT $chunk or die "write failed\n";
     $remaining -= $read;
+}
+# A valid JSON prefix is insufficient when the caller will replace the file.
+if (($mode // '') eq '--require-eof' && !$remaining) {
+    my $extra = sysread($file, my $byte, 1);
+    die "incomplete read\n" unless defined $extra && $extra == 0;
 }
 close($file) or die "close failed\n";

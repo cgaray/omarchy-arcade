@@ -135,6 +135,16 @@ check "the stream frames exactly the games it carries" \
 check "playlist entries form the library" \
   "3" "$(jq '.games | length' <<<"$out")"
 
+check "ROM path appears once per game" "true" \
+  "$(jq 'all(.games[]; has("rom") and (has("key") | not))' <<<"$out")"
+
+# Real histories can exceed Linux's single argument size long before the file cap.
+history="$FIXTURE/state/omarchy-arcade/plays.json"
+jq -n --arg rom "$FIXTURE/roms/Pinball.gb" '{($rom): {count: 7}, padding: ("x" * 150000)}' >"$history"
+check "large history survives the scan" "7" \
+  "$(scan_lib | jq '.games[] | select(.title == "Pinball") | .playCount')"
+rm -f "$history"
+
 check "unmapped extensions are skipped" \
   "0" "$(jq '[.games[] | select(.title == "notes")] | length' <<<"$out")"
 
@@ -186,6 +196,7 @@ check "resumeAt is a real timestamp" \
 # The auto state is newer, so it should win the slot.
 sleep 1
 touch "$FIXTURE/ra/states/Pinball.state.auto"
+touch -d "tomorrow" "$FIXTURE/ra/states/Pinball.state12"
 out=$(scan_lib)
 check "the newest state wins, including the auto slot" \
   "auto" "$(jq -r '.games[] | select(.title == "Pinball") | .resumeSlot' <<<"$out")"
@@ -380,6 +391,24 @@ out=$(scan_lib)
 check "a core that is not installed falls through instead of launching" \
   "snes9x" "$(jq -r '.games[] | select(.title == "Super Mario World") | .coreName' <<<"$out")"
 
+# Untrusted hints cannot select code outside the installed core set.
+touch "$FIXTURE/foreign_libretro.so"
+ln -s "$FIXTURE/foreign_libretro.so" "$FIXTURE/cores/link_libretro.so"
+cat >"$FIXTURE/ra/playlists/Unsafe.lpl" <<LPL
+{"default_core_path":"$FIXTURE/foreign_libretro.so","items":[
+  {"path":"$FIXTURE/roms/Pinball.gb","label":"Outside"},
+  {"path":"$FIXTURE/roms/Pinball.gb","label":"Traversal","core_path":"../foreign"},
+  {"path":"$FIXTURE/roms/Pinball.gb","label":"Linked","core_path":"link"},
+  {"path":"$FIXTURE/roms/Pinball.gb","label":"Injected\\u0000extra"},
+  {"path":"$FIXTURE/roms/Pinball.gb","label":"After","core_path":"gambatte"}
+]}
+LPL
+out=$(scan_lib)
+check "unsafe hints fall back and embedded NUL cannot shift fields" \
+  "After Linked Outside Traversal" \
+  "$(jq -r --arg core "$FIXTURE/cores/gambatte_libretro.so" '[.games[] | select(.core == $core and (.title | test("^(After|Linked|Outside|Traversal|Injected)$"))) | .title] | sort | join(" ")' <<<"$out")"
+rm -f "$FIXTURE/ra/playlists/Unsafe.lpl" "$FIXTURE/cores/link_libretro.so" "$FIXTURE/foreign_libretro.so"
+
 # Restore the playlist the later checks expect.
 cat >"$FIXTURE/ra/playlists/Nintendo - Super Nintendo Entertainment System.lpl" <<LPL
 {
@@ -544,9 +573,7 @@ check "an oversized playlist costs its own entries, not the library" \
             | collect_library | jq '[.games[].title] | contains(["Pinball"])')"
 rm -f "$FIXTURE/ra/playlists/Huge.lpl"
 
-# The same for a state document: it is read whole and handed to jq as an
-# --argjson, so an oversized one falls back to the empty object rather than
-# being parsed.
+# An unreadable state document must survive even when the scan succeeds.
 cp "$FIXTURE/state/omarchy-arcade/added.json" "$FIXTURE/added.bak"
 { head -c 200000 /dev/zero | tr '\0' ' '; printf '{"a":1}'; } \
   >"$FIXTURE/state/omarchy-arcade/added.json"
@@ -556,6 +583,8 @@ check "an oversized state document is not parsed" \
 check "an oversized state document still leaves a usable library" \
   "trailer" "$(bounded_scan OMARCHY_ARCADE_MAX_JSON_BYTES=8192 2>/dev/null \
                | tail -n1 | jq -r '.t')"
+check "unreadable first-seen dates survive a scan" "200007" \
+  "$(wc -c <"$FIXTURE/state/omarchy-arcade/added.json")"
 cp "$FIXTURE/added.bak" "$FIXTURE/state/omarchy-arcade/added.json"
 
 # A cap that accepts zero is a cap a stray empty variable turns off, so an

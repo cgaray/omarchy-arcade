@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Contextual keyboard hints: a row of keycap-plus-label chips describing the
@@ -10,7 +11,7 @@ Flow {
   id: root
 
   property var hints: []
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
   property int fontSize: Style.font.caption
 

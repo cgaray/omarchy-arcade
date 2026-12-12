@@ -117,17 +117,18 @@ test("a stream without its trailer is incomplete, not empty", () => {
   assert.strictEqual(r.games.length, 0)
 })
 
-// The scanner restates the ROM path as `key`; storing both doubled every
-// row's path string in the long-lived model.
 test("a key that only restates the ROM path is not retained", () => {
   const r = feed([headerLine(1), gameLine(Object.assign({}, game(), { key: "/roms/a.sfc" })), trailerLine()])
   assert.ok(!("key" in r.games[0]), "expected no duplicate key field")
   assert.strictEqual(r.games[0].rom, "/roms/a.sfc")
 })
 
-test("a key genuinely distinct from the ROM path survives", () => {
-  const r = feed([headerLine(1), gameLine(game({ key: "mame:slugs" })), trailerLine()])
-  assert.strictEqual(r.games[0].key, "mame:slugs")
+test("incomplete or unsupported saves cannot advertise resume", () => {
+  for (const resumeSlot of ["", "12", "bad"]) {
+    const r = feed([headerLine(1), gameLine(game({ resumeAt: 1, resumeSlot })), trailerLine()])
+    assert.strictEqual(r.games[0].resumeAt, 0)
+    assert.strictEqual(r.games[0].resumeSlot, "")
+  }
 })
 
 // Save-state slots arrive newest first as "slot:mtime" pairs; a choice only
@@ -202,9 +203,9 @@ test("non-matching query returns nothing", () => {
   assert.strictEqual(Library.filterGames([game({ title: "Tetris" })], "zzzz").length, 0)
 })
 
-test("limit is honoured", () => {
+test("filter returns all matches before the view applies its limit", () => {
   const games = [game({ title: "A" }), game({ title: "B" }), game({ title: "C" })]
-  assert.strictEqual(Library.filterGames(games, "", 2).length, 2)
+  assert.strictEqual(Library.filterGames(games, "").length, 3)
 })
 
 // --- Continue and the system filter -----------------------------------------
@@ -260,7 +261,7 @@ test("filtering a merged system catches both spellings", () => {
     game({ title: "B", system: "Super Nintendo Entertainment System" }),
     game({ title: "C", system: "Nintendo Entertainment System" })
   ]
-  const out = Library.filterGames(games, "", 100, "SNES")
+  const out = Library.filterGames(games, "", "SNES")
   assert.deepStrictEqual(out.map((g) => g.title), ["A", "B"])
 })
 
@@ -268,7 +269,7 @@ test("a game with no system is grouped as Unknown rather than dropped", () => {
   const out = Library.systemsOf([game({ system: "" })])
   assert.deepStrictEqual(out.map((s) => [s.system, s.count]), [["Unknown", 1]])
   assert.deepStrictEqual(
-    Library.filterGames([game({ title: "X", system: "" })], "", 100, "Unknown").map((g) => g.title),
+    Library.filterGames([game({ title: "X", system: "" })], "", "Unknown").map((g) => g.title),
     ["X"])
 })
 
@@ -277,7 +278,7 @@ test("the system filter restricts the library", () => {
     game({ title: "Zelda", system: "Nintendo - Super Nintendo Entertainment System" }),
     game({ title: "Metroid", system: "Nintendo - Nintendo Entertainment System" })
   ]
-  const out = Library.filterGames(games, "", 100, "SNES")
+  const out = Library.filterGames(games, "", "SNES")
   assert.deepStrictEqual(out.map((g) => g.title), ["Zelda"])
 })
 
@@ -286,13 +287,13 @@ test("searching inside a system stays inside it", () => {
     game({ title: "Mario Kart", system: "Nintendo - Super Nintendo Entertainment System" }),
     game({ title: "Mario Bros", system: "Nintendo - Nintendo Entertainment System" })
   ]
-  const out = Library.filterGames(games, "mario", 100, "NES")
+  const out = Library.filterGames(games, "mario", "NES")
   assert.deepStrictEqual(out.map((g) => g.title), ["Mario Bros"])
 })
 
 test("no system filter means the whole library", () => {
   const games = [game({ system: "SNES" }), game({ system: "NES" })]
-  assert.strictEqual(Library.filterGames(games, "", 100, "").length, 2)
+  assert.strictEqual(Library.filterGames(games, "", "").length, 2)
 })
 
 // --- resumableGames ---------------------------------------------------------
@@ -302,14 +303,14 @@ test("only games with a save state reach the Continue shelf", () => {
     game({ title: "No Save" }),
     game({ title: "Saved", resumeSlot: "0", resumeAt: 500 })
   ]
-  const out = Library.resumableGames(games)
+  const out = Library.resumableIn(games.filter(Library.canResume), "", 6)
   assert.strictEqual(out.length, 1)
   assert.strictEqual(out[0].title, "Saved")
 })
 
 test("the auto slot is a real slot", () => {
   const games = [game({ title: "Auto", resumeSlot: "auto", resumeAt: 500 })]
-  assert.strictEqual(Library.resumableGames(games).length, 1)
+  assert.strictEqual(Library.resumableIn(games.filter(Library.canResume), "", 6).length, 1)
 })
 
 test("Continue is ordered most-recent first", () => {
@@ -317,7 +318,7 @@ test("Continue is ordered most-recent first", () => {
     game({ title: "Older", resumeSlot: "0", resumeAt: 100 }),
     game({ title: "Newer", resumeSlot: "0", resumeAt: 900 })
   ]
-  assert.deepStrictEqual(Library.resumableGames(games).map((g) => g.title), ["Newer", "Older"])
+  assert.deepStrictEqual(Library.resumableIn(games.filter(Library.canResume), "", 6).map((g) => g.title), ["Newer", "Older"])
 })
 
 // --- prettyTitle ------------------------------------------------------------

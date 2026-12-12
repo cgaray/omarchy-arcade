@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ArcadeSession.js" as Session
 
@@ -16,9 +17,9 @@ Panel {
   ipcTarget: "io.github.cgaray.arcade"
   manageIpc: false
 
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color accent: Color.accent
-  readonly property color urgent: bar ? bar.urgent : Color.urgent
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color accent: Commons.Color.accent
+  readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   // Same secondary-text treatment as the overlay: alpha over the theme
   // foreground adapts to light and dark themes alike; darkening did not.
   readonly property color dim: Util.alpha(foreground, 0.62)
@@ -362,7 +363,7 @@ Panel {
     open: root.opened
     focusTarget: keyCatcher
     contentWidth: panel.fittedContentWidth(Style.space(400))
-    contentHeight: panel.fittedContentHeight(content.implicitHeight, Style.space(620))
+    contentHeight: panel.fittedContentHeight(panelContent.implicitHeight + panelFlick.anchors.bottomMargin, Style.space(620))
 
     PanelKeyCatcher {
       id: keyCatcher
@@ -409,7 +410,7 @@ Panel {
         // The pinned shortcut guide lives below the scroll area.
         anchors.bottomMargin: pinnedFooter.visible ? pinnedFooter.height : 0
         contentWidth: width
-        contentHeight: content.implicitHeight
+        contentHeight: panelContent.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
@@ -417,7 +418,7 @@ Panel {
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
         Column {
-          id: content
+          id: panelContent
           width: panelFlick.width
           spacing: Style.space(12)
 
@@ -839,21 +840,18 @@ Panel {
         }
       }
 
-        // --- Pinned shortcut guide ------------------------------------------
-        // Fixed to the bottom edge instead of sitting at the end of the
-        // scroll, so the keys that work right now are always in view.
-        PanelFooter {
-          id: pinnedFooter
-          anchors {
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-          }
-          visible: root.games.length > 0
-          hints: root.footerHints
-          foreground: root.foreground
-          fontFamily: root.fontFamily
+      PanelFooter {
+        id: pinnedFooter
+        anchors {
+          left: parent.left
+          right: parent.right
+          bottom: parent.bottom
         }
+        visible: root.games.length > 0
+        hints: root.footerHints
+        foreground: root.foreground
+        fontFamily: root.fontFamily
+      }
     }
   }
 }

@@ -13,63 +13,38 @@ function createScanBuilder() {
 }
 
 function rebuild(games, query, system, libraryLimit, continueLimit, savedOnly, sortMode) {
-  var list = games || []
-  var resumableTotal = 0
-  var i
-  for (i = 0; i < list.length; i++) {
-    if (list[i].resumeAt > 0 && list[i].resumeSlot !== "") resumableTotal++
-  }
-
-  if (savedOnly) list = list.filter(function (game) { return game.resumeAt > 0 })
-  // Computed once: the presence check below and the returned chip row read
-  // the same table.
+  var all = games || []
+  var saved = all.filter(Library.canResume)
+  var list = savedOnly ? saved : all
   var systems = Library.systemsOf(list)
-  var wanted = String(system || "")
-  if (wanted) {
-    var present = false
-    for (var s = 0; s < systems.length; s++) {
-      if (systems[s].system === wanted) { present = true; break }
-    }
-    if (!present) wanted = ""
-  }
+  var wanted = systemIndex(systems, system) ? system : ""
+  var search = String(query || "").trim()
+  var rows = Library.filterGames(list, search, wanted)
 
-  // The count the headers should promise: everything the current filters
-  // select, before the display cap trims what is actually rendered.
-  // filterGames tallies both paths -- scored matches under a query, the
-  // narrowed pool while browsing.
-  var tally = {}
-  var rows = Library.filterGames(list, query, libraryLimit, wanted, tally)
-  var totalMatches = tally.matches
-  var mode = String(sortMode || "")
-  if (mode) {
+  // Panel search keeps relevance. The grid always honors its selected sort.
+  if (sortMode || !search) {
+    var date = { added: "addedAt", save: "resumeAt", played: "lastPlayed" }[sortMode]
     rows.sort(function (a, b) {
-      if (mode === "added" && b.addedAt !== a.addedAt) return b.addedAt - a.addedAt
-      if (mode === "save" && b.resumeAt !== a.resumeAt) return b.resumeAt - a.resumeAt
-      if (mode === "played" && b.lastPlayed !== a.lastPlayed) return b.lastPlayed - a.lastPlayed
-      var ta = String(a.title || "").toLowerCase()
-      var tb = String(b.title || "").toLowerCase()
-      return ta < tb ? -1 : (ta > tb ? 1 : 0)
-    })
-  // Without an explicit desktop sort, browsing reads best grouped by system.
-  // Searching keeps relevance ranking instead.
-  } else if (!String(query || "").trim()) {
-    rows.sort(function (a, b) {
-      var ka = a.sysKey || Library.systemKey(a)
-      var kb = b.sysKey || Library.systemKey(b)
-      if (ka !== kb) return ka < kb ? -1 : 1
-      var ta = String(a.title || "").toLowerCase()
-      var tb = String(b.title || "").toLowerCase()
+      if (!sortMode) {
+        var ka = Library.systemKey(a)
+        var kb = Library.systemKey(b)
+        if (ka !== kb) return ka < kb ? -1 : 1
+      }
+      if (date && b[date] !== a[date]) return b[date] - a[date]
+      var ta = a.title.toLowerCase()
+      var tb = b.title.toLowerCase()
       return ta < tb ? -1 : (ta > tb ? 1 : 0)
     })
   }
 
+  // A shorter view must be the same prefix as the full ordering.
   return {
     systemFilter: wanted,
-    continueRows: (!query && continueLimit > 0) ? Library.resumableIn(list, wanted, continueLimit) : [],
-    libraryRows: rows,
-    totalMatches: totalMatches,
+    continueRows: (!search && continueLimit > 0) ? Library.resumableIn(saved, wanted, continueLimit) : [],
+    libraryRows: rows.slice(0, libraryLimit),
+    totalMatches: rows.length,
     systems: systems,
-    resumableTotal: resumableTotal
+    resumableTotal: saved.length
   }
 }
 

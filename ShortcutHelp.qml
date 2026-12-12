@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Modal shortcut legend for the desktop wall. Keyboard ownership remains in
@@ -7,8 +8,8 @@ import qs.Ui
 BorderSurface {
   id: root
 
-  property color background: Color.menu.background
-  property color foreground: Color.menu.text
+  property color background: Commons.Color.menu.background
+  property color foreground: Commons.Color.menu.text
   property color dim: Util.alpha(foreground, 0.62)
   property string fontFamily: Style.font.menuFamily
   property int cornerRadius: Style.cornerRadius

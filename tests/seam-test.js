@@ -20,6 +20,10 @@ function fail(msg) {
 const qmlFiles = fs.readdirSync(root).filter((f) => f.endsWith(".qml"))
 for (const file of qmlFiles) {
   const src = fs.readFileSync(path.join(root, file), "utf8")
+  // Qt 6.12 also exports Color. Only the shell palette has our theme roles.
+  if (/(?<![.\w])Color\s*\./.test(src)) fail(`${file} uses bare Color instead of Commons.Color`)
+  if (/Commons\.Color\b/.test(src) && !/^import qs\.Commons as Commons$/m.test(src))
+    fail(`${file} needs import qs.Commons as Commons`)
   if (/import\s+"Library\.js"/.test(src)) fail(`${file} imports Library.js directly`)
   else if (/(?<![.\w])Library\./.test(src)) {
     const line = src.split("\n").findIndex((l) => /(?<![.\w])Library\./.test(l)) + 1

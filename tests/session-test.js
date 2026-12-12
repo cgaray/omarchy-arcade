@@ -162,4 +162,14 @@ const savable = [
 assert.strictEqual(
   Session.rebuild(savable, "", "", 40, 0, true).totalMatches, 1)
 
-console.log("session-test: 13 passed")
+// A display limit must give the same prefix as the full ordering.
+for (const mode of ["name", "added", "save", "played", ""]) {
+  for (const q of ["", "a"]) {
+    const rows = n => Session.rebuild(sortable, q, "", n, 0, false, mode).libraryRows
+    assert.deepStrictEqual(rows(1), rows(3).slice(0, 1), mode + " " + q)
+  }
+}
+const incomplete = Session.rebuild([game({ resumeAt: 1 })], "", "", 40, 6, true)
+assert.strictEqual(incomplete.totalMatches, 0)
+assert.deepStrictEqual(Session.rebuild(savable, "  ", "", 40, 6).continueRows, [savable[0]])
+console.log("session-test: passed")

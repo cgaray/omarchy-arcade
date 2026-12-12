@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 
 // Vertical position rail along the wall's right edge.
 Rectangle {
@@ -7,8 +8,8 @@ Rectangle {
 
   // The view whose scroll position this rail mirrors.
   property var view: null
-  property color foreground: Color.foreground
-  property color accent: Color.accent
+  property color foreground: Commons.Color.foreground
+  property color accent: Commons.Color.accent
 
   width: visible ? Style.space(4) : 0
   radius: width / 2

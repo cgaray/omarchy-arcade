@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Compact desktop ordering control. The overlay owns the selected mode and
@@ -8,8 +9,8 @@ Row {
   id: root
 
   property string selectedMode: "name"
-  property color foreground: Color.menu.text
-  property color accent: Color.accent
+  property color foreground: Commons.Color.menu.text
+  property color accent: Commons.Color.accent
   property string fontFamily: Style.font.menuFamily
 
   signal chosen(string mode)

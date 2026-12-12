@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The system filter row: All plus one counted chip per system, scrolling
@@ -12,8 +13,8 @@ Flickable {
   property var systems: []
   property int gameCount: 0
   property string activeSystem: ""
-  property color foreground: Color.foreground
-  property color accent: Color.accent
+  property color foreground: Commons.Color.foreground
+  property color accent: Commons.Color.accent
   property string fontFamily: Style.font.family
   property real chipFontSize: Style.font.caption
   property int cursorIndex: -1

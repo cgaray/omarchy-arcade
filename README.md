@@ -101,7 +101,10 @@ Arcade chooses a core in this order:
 3. Your choice in `cores.conf`.
 4. The first installed core that supports the ROM type.
 
-Games without a usable installed core are omitted.
+Playlist ROM paths must be absolute. Arcade accepts core IDs, filenames and
+absolute paths only for regular `*_libretro.so` files directly in RetroArch's
+configured `libretro_directory`. It skips symlinked cores and falls back to
+the next choice for invalid hints. Games without a usable core are omitted.
 
 ## Settings
 

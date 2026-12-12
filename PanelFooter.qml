@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // The panel's pinned shortcut guide: a hairline and the contextual keycap
@@ -9,7 +10,7 @@ Column {
   id: footer
 
   property var hints: []
-  property color foreground: Color.foreground
+  property color foreground: Commons.Color.foreground
   property string fontFamily: Style.font.family
 
   spacing: 0
